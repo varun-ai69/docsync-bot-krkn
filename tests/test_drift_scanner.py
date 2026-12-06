@@ -175,12 +175,6 @@ def test_global_findings_passes_website_root_to_preserve_page_groups(tmp_path):
     hub, krkn = _globals_sources(tmp_path)
 
     web = tmp_path / "web"
-    page_dir = web / "content/en/docs/scenarios"
-    page_dir.mkdir(parents=True)
-    (page_dir / "all-scenario-env.md").write_text(
-        "## Monitoring\n\n| Parameter | Description |\n|---|---|\n| CERBERUS_ENABLED | desc |\n",
-        encoding="utf-8")
-
     d = web / "data/params/globals"
     d.mkdir(parents=True)
     (d / "krknctl.yaml").write_text(
