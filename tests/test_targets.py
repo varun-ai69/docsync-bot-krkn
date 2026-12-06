@@ -49,29 +49,35 @@ def test_global_pages_resolve_to_globals():
                    CRDS) == ["globals"]
 
 
-def test_scenario_tab_pages_resolve_to_scenario():
+def _page(root, rel, marker, tab="_tab-krkn-hub.md"):
+    d = root / "content/en/docs/scenarios" / rel if rel else root / "content/en/docs/scenarios"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "_index.md").write_text(marker, encoding="utf-8")
+    return f"content/en/docs/scenarios/{rel}/{tab}" if rel else f"content/en/docs/scenarios/{tab}"
+
+
+def test_scenario_tab_pages_resolve_to_scenario(tmp_path):
     """A pull request touching scenario tab files (top-level or nested under category
-    folders) must resolve to that scenario."""
-    assert resolve(["content/en/docs/scenarios/node-scenarios/_tab-krkn-hub.md"],
-                   CRDS) == ["node-scenarios"]
-    assert resolve(["content/en/docs/scenarios/hog-scenarios/node-cpu-hog/_tab-krknctl.md"],
-                   CRDS) == ["node-cpu-hog"]
+    folders) must resolve to the page's declared scenario id."""
+    top = _page(tmp_path, "node-scenarios", '<krkn-hub-scenario id="node-scenarios" />\n')
+    nested = _page(tmp_path, "hog-scenarios/node-cpu-hog",
+                   '<krkn-hub-scenario id="node-cpu-hog" />\n', tab="_tab-krknctl.md")
+    assert resolve([top], CRDS, tmp_path) == ["node-scenarios"]
+    assert resolve([nested], CRDS, tmp_path) == ["node-cpu-hog"]
 
 
 def test_scenario_tab_reads_declared_marker_id_over_directory_name(tmp_path):
     """When a folder name diverges from its declared scenario id (e.g.
     pod-network-scenario holding id="pod-network-chaos"), the declared id wins."""
-    scn_dir = tmp_path / "content/en/docs/scenarios/pod-network-scenario"
-    scn_dir.mkdir(parents=True)
-    (scn_dir / "_index.md").write_text('<krkn-hub-scenario id="pod-network-chaos">\n', encoding="utf-8")
-    tab_path = "content/en/docs/scenarios/pod-network-scenario/_tab-krkn-hub.md"
-    assert resolve([tab_path], CRDS, website_root=tmp_path) == ["pod-network-chaos"]
+    tab_path = _page(tmp_path, "pod-network-scenario", '<krkn-hub-scenario id="pod-network-chaos">\n')
+    assert resolve([tab_path], CRDS, tmp_path) == ["pod-network-chaos"]
 
 
-def test_tab_directly_under_scenarios_root_is_ignored():
-    """A tab file placed directly under content/en/docs/scenarios/ has no enclosing
-    scenario folder and must not resolve to 'scenarios'."""
-    assert resolve(["content/en/docs/scenarios/_tab-krkn-hub.md"], CRDS) == []
+def test_tab_directly_under_scenarios_root_is_ignored(tmp_path):
+    """A tab file placed directly under content/en/docs/scenarios/ has no declared
+    scenario marker and must not resolve to 'scenarios'."""
+    tab_path = _page(tmp_path, "", "---\ntitle: Scenarios\n---\n")
+    assert resolve([tab_path], CRDS, tmp_path) == []
 
 
 def test_a_mixed_pull_request_resolves_every_target_once():
