@@ -80,6 +80,13 @@ def test_tab_directly_under_scenarios_root_is_ignored(tmp_path):
     assert resolve([tab_path], CRDS, tmp_path) == []
 
 
+def test_a_tab_on_an_unlinked_page_resolves_to_nothing(tmp_path):
+    """The real network-chaos-ng page: marked none, folder named after another page's id."""
+    tab = _page(tmp_path, "network-chaos-ng-scenarios/pod-network-chaos",
+                "<!-- krkn-hub-scenario: none. -->")
+    assert resolve([tab, "data/params/node-scenarios/krkn-hub.yaml"], CRDS, tmp_path) == ["node-scenarios"]
+
+
 def test_a_mixed_pull_request_resolves_every_target_once():
     """The real upstream case: one run touched several sources."""
     changed = ["data/params/globals/krkn-hub.yaml",

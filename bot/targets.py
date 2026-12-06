@@ -52,17 +52,13 @@ def resolve(changed_files, crd_plurals=(), website_root=".") -> list:
         if len(parts) > 3 and parts[:2] == ["data", "params"]:
             out.add(OPERATOR if parts[2] in plurals else parts[2])
             continue
-        # Scenario tab files. Page directories can diverge from scenario names
-        # (e.g. pod-network-scenario maps to pod-network-chaos), so the declared
-        # marker in the companion _index.md takes precedence.
-        if name.startswith(_SCENARIO_ROOT) and parts[-1].startswith("_tab-") and len(parts) > 5:
-            scenario_id = None
+        # A tab routes by its page's declared id. A page marked "none" has no
+        # krkn-hub source, and its folder name can be another page's id.
+        if name.startswith(_SCENARIO_ROOT) and parts[-1].startswith("_tab-"):
             index = Path(website_root, *parts[:-1], "_index.md")
-            if index.exists():
-                m = _ID_RE.search(index.read_text(encoding="utf-8", errors="replace"))
-                if m:
-                    scenario_id = m.group(1)
-            out.add(scenario_id or parts[-2])
+            m = index.exists() and _ID_RE.search(index.read_text(encoding="utf-8", errors="replace"))
+            if m:
+                out.add(m.group(1))
     return sorted(out)
 
 
