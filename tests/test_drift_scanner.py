@@ -184,9 +184,7 @@ def test_global_findings_passes_website_root_to_preserve_page_groups(tmp_path):
         "params:\n  - name: CERBERUS_ENABLED\n    group: monitoring\n    default: 'False'\n",
         encoding="utf-8")
 
-    fs = ds.global_findings(hub, krkn, web)
-    assert not any(f.param == "CERBERUS_ENABLED" for f in fs)
-    assert not any(f.source == "krkn-hub-cerberus" for f in fs)
+    assert ds.global_findings(hub, krkn, web) == []
 
 
 def test_globals_get_their_own_checkbox(tmp_path):
