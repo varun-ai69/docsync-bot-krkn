@@ -3,7 +3,6 @@
 In the package rather than the workflow's shell because /resync cannot be run on a
 fork, so this has to be right by construction."""
 import argparse
-import re
 import sys
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import yaml
 
 from bot.globals import GLOBAL_SCENARIO, _PAGES as _GLOBAL_PAGE_TUPLES
 from bot.operator import PAGES_ROOT, SECTION, _PAGE_LINKS
+from bot.scaffold import _ID_RE
 
 # The bot generates this index, so its keys are exactly the operator groups.
 CRD_INDEX = "data/krkn_operator_crds.yaml"
@@ -22,7 +22,6 @@ _LINKED_PAGES = frozenset(f"{PAGES_ROOT}/{rel}" for rel in _PAGE_LINKS)
 # The two global pages where group-filtered shortcodes live.
 _GLOBAL_PAGES = frozenset(rel for _, rel in _GLOBAL_PAGE_TUPLES)
 _SCENARIO_ROOT = "content/en/docs/scenarios/"
-_MARKER_RE = re.compile(r'<krkn-hub-scenario\s+id="([^"]+)"')
 
 
 def operator_groups(website_root) -> set:
@@ -34,7 +33,7 @@ def operator_groups(website_root) -> set:
     return set(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
 
 
-def resolve(changed_files, crd_plurals=(), website_root=None) -> list:
+def resolve(changed_files, crd_plurals=(), website_root=".") -> list:
     """Sorted, deduplicated targets. `globals` needs no special case: it is the
     group name the emitter already writes under."""
     plurals, out = set(crd_plurals), set()
@@ -58,12 +57,11 @@ def resolve(changed_files, crd_plurals=(), website_root=None) -> list:
         # marker in the companion _index.md takes precedence.
         if name.startswith(_SCENARIO_ROOT) and parts[-1].startswith("_tab-") and len(parts) > 5:
             scenario_id = None
-            if website_root:
-                index_path = Path(website_root) / "/".join(parts[:-1]) / "_index.md"
-                if index_path.exists():
-                    m = _MARKER_RE.search(index_path.read_text(encoding="utf-8", errors="replace"))
-                    if m:
-                        scenario_id = m.group(1)
+            index = Path(website_root, *parts[:-1], "_index.md")
+            if index.exists():
+                m = _ID_RE.search(index.read_text(encoding="utf-8", errors="replace"))
+                if m:
+                    scenario_id = m.group(1)
             out.add(scenario_id or parts[-2])
     return sorted(out)
 
